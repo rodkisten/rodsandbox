@@ -21,7 +21,8 @@
     "typecheck": "tsc --noEmit",
     "build:browser": "node scripts/generate-typescript-libs.mjs && vite build",
     "dev:browser": "node scripts/generate-typescript-libs.mjs && vite",
-    "build:module": "node scripts/generate-typescript-libs.mjs && vite build --mode federation && node scripts/package-module.mjs",
+    "build:remote": "node scripts/generate-typescript-libs.mjs && vite build --mode federation",
+    "build:module": "pnpm run build:remote && node scripts/package-module.mjs",
     "dev:legacy-next": "next dev",
     "build:legacy-next": "next build",
     "start:legacy-next": "next start"
