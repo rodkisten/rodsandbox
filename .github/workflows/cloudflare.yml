@@ -94,7 +94,37 @@ jobs:
           test -f dist/index.html
           export MODULE_ORIGIN=https://sandbox.migos.club
           if [ -n "$PR_NUMBER" ]; then export MODULE_ORIGIN="https://pr$PR_NUMBER.sandbox.migos.club"; fi
-          pnpm run build:module
+          echo "MODULE_ORIGIN=$MODULE_ORIGIN" >> "$GITHUB_ENV"
+          pnpm run build:remote
+      - name: Package federated module
+        uses: rodkisten/github/package-module@main
+        with:
+          module: sandbox
+          name: rod_sandbox
+          origin: ${{ env.MODULE_ORIGIN }}
+          sha: ${{ env.MODULE_SHA }}
+          source: dist-module
+          destination: dist
+          exposes: '["./App"]'
+          cloudflare-headers: 'true'
+          metadata: |
+            {
+              "schemaVersion": 1,
+              "contractMajor": 1,
+              "version": "0.1.0",
+              "standaloneUrl": "${{ env.MODULE_ORIGIN }}",
+              "capabilities": [
+                "browser.filesystem",
+                "browser.build",
+                "browser.terminal",
+                "runtime.build",
+                "runtime.deploy",
+                "runtime.logs",
+                "runtime.rollback"
+              ]
+            }
+      - name: Stage immutable module archive
+        run: |
           test -f "dist/modules/sandbox/$MODULE_SHA/mf-manifest.json"
           mkdir -p module-archive/sandbox
           cp -a "dist/modules/sandbox/$MODULE_SHA" module-archive/sandbox/
