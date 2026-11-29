@@ -99,9 +99,13 @@ jobs:
           mkdir -p module-archive/sandbox
           cp -a "dist/modules/sandbox/$MODULE_SHA" module-archive/sandbox/
       - name: Retain prior modules for rollback
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/retain-modules.mjs
+        uses: rodkisten/github/retain-modules@main
+        with:
+          module: sandbox
+          lane: ${{ github.event.pull_request.number && format('pr{0}', github.event.pull_request.number) || 'main' }}
+          sha: ${{ env.MODULE_SHA }}
+          destination: dist
+          count: '2'
       - name: Archive current immutable module
         uses: actions/upload-artifact@v4
         with:
@@ -125,6 +129,14 @@ jobs:
           curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 "https://$host/api/health"
           curl --fail --silent --show-error --retry 5 --retry-all-errors "https://$host/" -o /tmp/sandbox-preview.html
           MODULE_ORIGIN="https://$host" node scripts/verify-module.mjs
+          echo "MODULE_ORIGIN=https://$host" >> "$GITHUB_ENV"
+      - name: Verify shared federation contract
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+        uses: rodkisten/github/verify-module@main
+        with:
+          origin: ${{ env.MODULE_ORIGIN }}
+          module: sandbox
+          sha: ${{ env.MODULE_SHA }}
       - name: Update preview comment
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
